@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>個人新台幣帳本</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* 全局純黑極簡設定與字體規範 */
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+    }
+    /* 等寬數字對齊 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 隱藏橫向捲軸但保留觸控滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 內部垂直極細暗色捲軸 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #404040;
+    }
+    /* 移除數字輸入框預設上下箭頭 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* 手機底部導覽預留安全區距離 */
+    .mobile-nav-safe {
+      padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
+    }
+  </style>
+</head>
+<body class="bg-[#000000] text-[#FFFFFF] flex flex-col select-none">
+
+  <!-- 頂部導覽、防誤觸鎖定與帳戶頁籤區 -->
+  <header class="shrink-0 bg-[#000000] border-b border-[#262626] px-3 sm:px-5 pt-2.5 pb-2.5 z-20">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+
+      <!-- 第一列：標題 + 同步狀態 + 鎖定鈕 + 重置鈕 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="w-1.5 h-5 rounded-sm bg-white shrink-0"></span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">個人新台幣帳本</h1>
+          <span id="sync-status" class="px-2 py-0.5 rounded-full bg-[#0D0D0D] border border-[#262626] text-[10px] font-medium text-[#8E8E93] whitespace-nowrap">
+            連線中...
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- 防誤觸鎖定切換鈕 -->
+          <button
+            id="btn-lock-toggle"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#0D0D0D] border-[#262626] text-[#8E8E93] hover:text-white"
+          >
+            鎖定：關閉
+          </button>
+
+          <!-- 重置按鈕（鎖定時禁用） -->
+          <button
+            id="btn-reset"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-[#F87171] hover:border-[#F87171]/50 transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+          >
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：橫向可滑動多帳戶與多張悠遊卡頁籤列 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div id="account-tabs-container" class="flex items-center gap-1.5 shrink-0">
+          <!-- 由 JS 動態渲染：全部、現金、銀行、悠遊卡 1 ... -->
+        </div>
+        <button
+          id="btn-open-add-card"
+          type="button"
+          class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#141414] border border-dashed border-[#404040] text-xs font-medium text-[#D4D4D8] hover:border-white hover:text-white transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+        >
+          + 新增悠遊卡
+        </button>
+        <button
+          id="btn-manage-cards"
+          type="button"
+          class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-white transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+        >
+          管理卡片
+        </button>
+      </div>
+
+      <!-- 第三列：帳戶餘額（可點擊快速修正餘額）與本月收支指標卡 -->
+      <div class="grid grid-cols-12 gap-2">
+        <!-- 當前檢視帳戶餘額 -->
+        <button
+          id="btn-edit-balance"
+          type="button"
+          title="點擊調整目前帳戶實際餘額"
+          class="col-span-5 sm:col-span-4 bg-[#0D0D0D] border border-[#262626] hover:border-[#404040] rounded-xl px-3 py-2 flex flex-col justify-center text-left transition-colors disabled:pointer-events-none"
+        >
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span id="balance-label" class="text-[11px] font-medium text-[#8E8E93] truncate">總資產淨額</span>
+            <span id="balance-edit-hint" class="text-[10px] text-[#52525B] shrink-0">全部加總</span>
+          </div>
+          <div id="display-balance" class="text-base sm:text-2xl font-bold tracking-tight text-white tabular-nums mt-0.5 truncate w-full">
+            NT$ 0
+          </div>
+        </button>
+
+        <!-- 本月收入 / 本月支出 / 本月結餘 -->
+        <div class="col-span-7 sm:col-span-8 bg-[#0D0D0D] border border-[#262626] rounded-xl px-2.5 sm:px-4 py-2 grid grid-cols-3 divide-x divide-[#262626]">
+          <div class="pr-1.5 sm:pr-3 flex flex-col justify-center min-w-0">
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月收入</span>
+            <span id="month-income" class="text-xs sm:text-base font-semibold text-[#34D399] tabular-nums mt-0.5 truncate">NT$ 0</span>
+          </div>
+          <div class="px-1.5 sm:px-3 flex flex-col justify-center min-w-0">
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月支出</span>
+            <span id="month-expense" class="text-xs sm:text-base font-semibold text-[#F87171] tabular-nums mt-0.5 truncate">NT$ 0</span>
+          </div>
+          <div class="pl-1.5 sm:pl-3 flex flex-col justify-center min-w-0">
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月結餘</span>
+            <span id="month-net" class="text-xs sm:text-base font-semibold text-white tabular-nums mt-0.5 truncate">NT$ 0</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- 鎖定狀態橫幅提示 -->
+  <div id="lock-banner" class="hidden shrink-0 bg-[#141414] border-b border-amber-500/40 px-3 py-1.5 text-center">
+    <span class="text-[11px] font-medium text-amber-300 tracking-wide">
+      防誤觸鎖定模式已開啟 — 所有新增、刪除與卡片修改均已凍結，點擊右上角「已鎖定」即可解除
+    </span>
+  </div>
+
+  <!-- 輕量系統通知列 -->
+  <div id="toast-bar" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-[#141414] border border-[#404040] text-white text-xs font-medium px-4 py-2 rounded-full shadow-2xl whitespace-nowrap">
+    <span id="toast-text">已儲存紀錄</span>
+  </div>
+
+  <!-- 主工作區：手機為雙頁籤切換，iPad/桌面（md 以上）為左右雙欄並排 -->
+  <main class="flex-1 min-h-0 max-w-7xl w-full mx-auto px-3 sm:px-5 py-2.5 md:grid md:grid-cols-12 md:gap-4 flex flex-col">
+
+    <!-- 左欄：精簡記帳區（無分類、直接連動上方選取帳戶） -->
+    <section id="panel-entry" class="flex-1 md:flex-initial min-h-0 md:col-span-5 lg:col-span-5 bg-[#0D0D0D] border border-[#262626] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between overflow-y-auto custom-scroll">
+      <div class="flex flex-col gap-3.5">
+        <!-- 標題連動目標帳戶 + 支出/收入切換 -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">記一筆</h2>
+            <span id="target-account-badge" class="px-2 py-0.5 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] truncate">
+              入帳至：現金（預設）
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 bg-[#141414] border border-[#262626] rounded-xl p-0.5 w-32 shrink-0">
+            <button type="button" id="type-expense" class="py-1 rounded-lg text-xs font-semibold bg-[#F87171]/20 text-[#F87171] border border-[#F87171]/40 transition-all">
+              支出
+            </button>
+            <button type="button" id="type-income" class="py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all">
+              收入
+            </button>
+          </div>
+        </div>
+
+        <!-- 金額輸入與快捷加法 -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1">
+            <label for="input-amount" class="text-[11px] font-medium text-[#8E8E93] whitespace-nowrap">金額 (NTD)</label>
+            <div class="flex items-center gap-1 flex-wrap justify-end">
+              <button type="button" data-add="50" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+50</button>
+              <button type="button" data-add="100" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+100</button>
+              <button type="button" data-add="500" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+500</button>
+              <button type="button" data-add="1000" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+1000</button>
+              <button type="button" id="btn-clear-amt" class="lockable-control px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] hover:text-[#F87171] disabled:opacity-35 disabled:pointer-events-none">清除</button>
+            </div>
+          </div>
+          <div class="relative flex items-center">
+            <span class="absolute left-3.5 text-sm font-semibold text-[#8E8E93]">NT$</span>
+            <input
+              id="input-amount"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="1"
+              placeholder="0"
+              class="lockable-control w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl pl-12 pr-3 py-3 text-2xl font-bold text-white tabular-nums outline-none transition-colors disabled:opacity-40"
+            />
+          </div>
+        </div>
+
+        <!-- 選填備註輸入 -->
+        <div class="flex flex-col gap-1.5">
+          <label for="input-note" class="text-[11px] font-medium text-[#8E8E93]">備註（選填）</label>
+          <input
+            id="input-note"
+            type="text"
+            maxlength="36"
+            placeholder="例如：午餐、搭捷運、悠遊卡加值"
+            class="lockable-control w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white placeholder-[#52525B] outline-none transition-colors disabled:opacity-40"
+          />
+        </div>
+      </div>
+
+      <!-- 送出按鈕置於記帳卡底部方便拇指點擊 -->
+      <div class="pt-4">
+        <button
+          id="btn-submit-tx"
+          type="button"
+          class="lockable-control w-full py-3 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition-all whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+        >
+          新增紀錄
+        </button>
+      </div>
+    </section>
+
+    <!-- 右欄：收支明細紀錄區 -->
+    <section id="panel-history" class="hidden md:flex flex-1 min-h-0 md:col-span-7 lg:col-span-7 bg-[#0D0D0D] border border-[#262626] rounded-2xl p-3.5 sm:p-4 flex-col">
+      <!-- 明細標題與搜尋列 -->
+      <div class="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-[#262626]">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">收支明細</h2>
+          <span id="tx-count-badge" class="px-2 py-0.5 rounded-full bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] tabular-nums whitespace-nowrap">0 筆</span>
+        </div>
+
+        <input
+          id="filter-search"
+          type="text"
+          placeholder="搜尋備註或帳戶..."
+          class="w-36 sm:w-48 bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-[#52525B] outline-none"
+        />
+      </div>
+
+      <!-- 可捲動交易清單容器 -->
+      <div id="tx-list-container" class="flex-1 min-h-0 overflow-y-auto custom-scroll divide-y divide-[#262626]/70 pr-0.5">
+        <!-- 由 JS 渲染明細列 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 手機版底部雙頁籤導覽列（md 以上自動隱藏） -->
+  <nav class="md:hidden shrink-0 bg-[#0D0D0D] border-t border-[#262626] px-3 pt-2 mobile-nav-safe z-20">
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" data-mobile-tab="entry" class="mob-tab-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-black transition-all">
+        記一筆
+      </button>
+      <button type="button" data-mobile-tab="history" class="mob-tab-btn py-2.5 rounded-xl text-xs font-semibold text-[#8E8E93] hover:text-white transition-all">
+        明細
+      </button>
+    </div>
+  </nav>
+
+  <!-- 彈窗 1：新增悠遊卡 -->
+  <div id="modal-add-card" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#0D0D0D] border border-[#262626] rounded-2xl p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">新增悠遊卡帳戶</h3>
+        <button type="button" id="btn-close-add-card" class="text-xs text-[#8E8E93] hover:text-white px-2 py-1">關閉</button>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="input-card-name" class="text-[11px] text-[#8E8E93]">卡片自訂名稱</label>
+        <input
+          id="input-card-name"
+          type="text"
+          maxlength="16"
+          placeholder="例如：通勤卡、備用卡、聯名卡"
+          class="w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-3 py-2 text-sm text-white placeholder-[#52525B] outline-none"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="input-card-init-bal" class="text-[11px] text-[#8E8E93]">目前卡片餘額 (NTD，可填 0)</label>
+        <input
+          id="input-card-init-bal"
+          type="number"
+          inputmode="decimal"
+          placeholder="0"
+          class="w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-3 py-2 text-sm text-white tabular-nums outline-none"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="btn-cancel-add-card" class="px-3.5 py-2 rounded-xl bg-[#141414] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-white">取消</button>
+        <button type="button" id="btn-confirm-add-card" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200">確認新增</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：管理多張悠遊卡（重新命名或刪除） -->
+  <div id="modal-manage-cards" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#0D0D0D] border border-[#262626] rounded-2xl p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">管理悠遊卡清單</h3>
+        <button type="button" id="btn-close-manage-cards" class="text-xs text-[#8E8E93] hover:text-white px-2 py-1">完成</button>
+      </div>
+      <p class="text-[11px] text-[#8E8E93]">可修改悠遊卡名稱或移除不再使用的卡片（至少保留一張悠遊卡）。</p>
+      <div id="manage-cards-list" class="max-h-64 overflow-y-auto custom-scroll flex flex-col gap-2">
+        <!-- 由 JS 動態渲染卡片列表 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 3：快速修正帳戶實際餘額 -->
+  <div id="modal-edit-balance" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#0D0D0D] border border-[#262626] rounded-2xl p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-bal-title" class="text-sm font-bold text-white">調整帳戶實際餘額</h3>
+        <button type="button" id="btn-close-edit-bal" class="text-xs text-[#8E8E93] hover:text-white px-2 py-1">關閉</button>
+      </div>
+      <p class="text-[11px] text-[#8E8E93]">直接輸入此帳戶目前實際餘額，系統將自動產生一筆餘額調整紀錄以對齊帳面。</p>
+      <div class="relative flex items-center">
+        <span class="absolute left-3 text-xs font-semibold text-[#8E8E93]">NT$</span>
+        <input
+          id="input-target-balance"
+          type="number"
+          inputmode="decimal"
+          placeholder="0"
+          class="w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl pl-11 pr-3 py-2.5 text-base font-bold text-white tabular-nums outline-none"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="btn-cancel-edit-bal" class="px-3.5 py-2 rounded-xl bg-[#141414] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-white">取消</button>
+        <button type="button" id="btn-confirm-edit-bal" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold hover:bg-neutral-200">套用餘額</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDjoL5uKTFKD4ZS57DhKVnNY7ehdZceh64",
+      authDomain: "personalcount-5c0ca.firebaseapp.com",
+      projectId: "personalcount-5c0ca",
+      storageBucket: "personalcount-5c0ca.firebasestorage.app",
+      messagingSenderId: "461342058356",
+      appId: "1:461342058356:web:64620f2bbf44467b8f2e21"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const ledgerDocRef = doc(db, "ledgers", "default");
+
+    const STORAGE_KEY = 'personal_ntd_ledger_v3';
+
+    // 持久化狀態結構（已移除實體錢包面額點算資料）
+    let state = {
+      isLocked: false,
+      easyCards: [
+        { id: 'CARD_1', name: '悠遊卡 1' }
+      ],
+      transactions: []
+    };
+
+    // 介面暫態控制
+    let ui = {
+      selectedAccount: 'ALL', // 'ALL' | 'CASH' | 'BANK' | 'CARD_1' | ...
+      entryType: 'expense',   // 'expense' | 'income'
+      searchQuery: '',
+      mobileTab: 'entry',     // 'entry' | 'history'
+      resetConfirmPending: false,
+      resetTimer: null,
+      pendingDeleteId: null,
+      deleteTimer: null
+    };
+
+    // 更新雲端同步狀態標籤
+    function setSyncStatus(status, label) {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      el.textContent = label;
+      if (status === 'synced') {
+        el.className = 'px-2 py-0.5 rounded-full bg-[#34D399]/10 border border-[#34D399]/30 text-[10px] font-medium text-[#34D399] whitespace-nowrap';
+      } else if (status === 'syncing') {
+        el.className = 'px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-medium text-amber-300 whitespace-nowrap';
+      } else {
+        el.className = 'px-2 py-0.5 rounded-full bg-[#0D0D0D] border border-[#262626] text-[10px] font-medium text-[#8E8E93] whitespace-nowrap';
+      }
+    }
+
+    // 取得所有帳戶清單（現金、銀行 + 多張悠遊卡）
+    function getAllAccounts() {
+      return [
+        { id: 'CASH', name: '現金', isCard: false },
+        { id: 'BANK', name: '銀行', isCard: false },
+        ...state.easyCards.map((c) => ({ id: c.id, name: c.name, isCard: true }))
+      ];
+    }
+
+    // 依 ID 取得帳戶名稱
+    function getAccountName(accId) {
+      if (accId === 'CASH') return '現金';
+      if (accId === 'BANK') return '銀行';
+      const card = state.easyCards.find((c) => c.id === accId);
+      return card ? card.name : '已移除卡片';
+    }
+
+    // 取得目前記帳區應寫入的目標帳戶（直接連動上方頁籤，若為 ALL 則預設 CASH）
+    function getEffectiveEntryAccount() {
+      if (ui.selectedAccount === 'ALL') {
+        return { id: 'CASH', name: '現金', isDefaultFallback: true };
+      }
+      return {
+        id: ui.selectedAccount,
+        name: getAccountName(ui.selectedAccount),
+        isDefaultFallback: false
+      };
+    }
+
+    // 格式化新台幣金額
+    function formatNTD(num) {
+      const val = Math.round(Number(num) || 0);
+      const sign = val < 0 ? '-' : '';
+      return `${sign}NT$ ${Math.abs(val).toLocaleString('zh-TW')}`;
+    }
+
+    // 防 XSS 跳脫字串
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 從 localStorage 載入本機快取（並相容舊版儲存鍵）
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('personal_ntd_ledger_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.isLocked === 'boolean') {
+            state.isLocked = parsed.isLocked;
+          }
+          if (Array.isArray(parsed.easyCards) && parsed.easyCards.length > 0) {
+            state.easyCards = parsed.easyCards;
+          }
+          if (Array.isArray(parsed.transactions)) {
+            state.transactions = parsed.transactions;
+          }
+        }
+      } catch (err) {
+        console.error('讀取本機資料失敗:', err);
+      }
+    }
+
+    // 寫入本機快取
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('寫入本機資料失敗:', err);
+        showToast('本機儲存空間已滿');
+      }
+    }
+
+    // 儲存資料至本機快取與 Firebase Firestore
+    function saveState() {
+      saveLocalState();
+      setSyncStatus('syncing', '同步中...');
+      setDoc(ledgerDocRef, {
+        isLocked: state.isLocked,
+        easyCards: state.easyCards,
+        transactions: state.transactions,
+        updatedAt: Date.now()
+      }).then(() => {
+        setSyncStatus('synced', '雲端已同步');
+      }).catch((err) => {
+        console.error('同步至 Firebase 失敗:', err);
+        setSyncStatus('offline', '離線模式');
+      });
+    }
+
+    // 啟動 Firebase 即時監聽
+    function initCloudSync() {
+      onSnapshot(
+        ledgerDocRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            let changed = false;
+            const nextState = {
+              isLocked: typeof data.isLocked === 'boolean' ? data.isLocked : state.isLocked,
+              easyCards: Array.isArray(data.easyCards) && data.easyCards.length > 0 ? data.easyCards : state.easyCards,
+              transactions: Array.isArray(data.transactions) ? data.transactions : state.transactions
+            };
+            if (JSON.stringify(nextState) !== JSON.stringify(state)) {
+              state = nextState;
+              changed = true;
+            }
+            saveLocalState();
+            if (changed) {
+              renderAll();
+            }
+            setSyncStatus('synced', '雲端已同步');
+          } else {
+            // 雲端尚無資料，將目前本機狀態初始化上傳
+            saveState();
+          }
+        },
+        (err) => {
+          console.error('Firebase 監聽失敗:', err);
+          setSyncStatus('offline', '離線模式');
+        }
+      );
+    }
+
+    // 顯示輕量提示列
+    let toastTimeout = null;
+    function showToast(msg) {
+      const bar = document.getElementById('toast-bar');
+      const text = document.getElementById('toast-text');
+      if (!bar || !text) return;
+      text.textContent = msg;
+      bar.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        bar.classList.add('hidden');
+      }, 2200);
+    }
+
+    // 套用鎖定狀態至所有控制項
+    function applyLockState() {
+      const lockBtn = document.getElementById('btn-lock-toggle');
+      const lockBanner = document.getElementById('lock-banner');
+      const btnReset = document.getElementById('btn-reset');
+      const btnAddCard = document.getElementById('btn-open-add-card');
+      const btnManageCards = document.getElementById('btn-manage-cards');
+      const btnEditBal = document.getElementById('btn-edit-balance');
+      const balHint = document.getElementById('balance-edit-hint');
+
+      if (state.isLocked) {
+        lockBtn.textContent = '已鎖定（點擊解鎖）';
+        lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-bold tracking-wide transition-all whitespace-nowrap bg-amber-500/20 border-amber-400 text-amber-300';
+        lockBanner.classList.remove('hidden');
+        btnReset.disabled = true;
+        btnAddCard.disabled = true;
+        btnManageCards.disabled = true;
+        btnEditBal.disabled = true;
+        balHint.textContent = '已鎖定';
+      } else {
+        lockBtn.textContent = '鎖定：關閉';
+        lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#0D0D0D] border-[#262626] text-[#8E8E93] hover:text-white';
+        lockBanner.classList.add('hidden');
+        btnReset.disabled = false;
+        btnAddCard.disabled = false;
+        btnManageCards.disabled = false;
+        btnEditBal.disabled = ui.selectedAccount === 'ALL';
+        balHint.textContent = ui.selectedAccount === 'ALL' ? '全部加總' : '點擊調整';
+      }
+
+      document.querySelectorAll('.lockable-control').forEach((el) => {
+        el.disabled = state.isLocked;
+      });
+    }
+
+    // 渲染頂部橫向帳戶頁籤列
+    function renderAccountTabs() {
+      const container = document.getElementById('account-tabs-container');
+      const accounts = getAllAccounts();
+
+      if (ui.selectedAccount !== 'ALL' && !accounts.some((a) => a.id === ui.selectedAccount)) {
+        ui.selectedAccount = 'ALL';
+      }
+
+      container.innerHTML = '';
+      container.appendChild(createAccountTabButton('ALL', '全部'));
+
+      accounts.forEach((acc) => {
+        container.appendChild(createAccountTabButton(acc.id, acc.name));
+      });
+
+      updateEntryTargetBadge();
+    }
+
+    function createAccountTabButton(id, label) {
+      const isActive = ui.selectedAccount === id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.className = isActive
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-black border border-white transition-all whitespace-nowrap shrink-0'
+        : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0D0D0D] text-[#8E8E93] border border-[#262626] hover:text-white transition-all whitespace-nowrap shrink-0';
+
+      btn.addEventListener('click', () => {
+        ui.selectedAccount = id;
+        renderAccountTabs();
+        renderSummary();
+        renderTransactions();
+        applyLockState();
+      });
+      return btn;
+    }
+
+    // 更新記帳區標題旁的連動目標帳戶標籤
+    function updateEntryTargetBadge() {
+      const badge = document.getElementById('target-account-badge');
+      const target = getEffectiveEntryAccount();
+      badge.textContent = target.isDefaultFallback
+        ? `入帳至：${target.name}（預設）`
+        : `入帳至：${target.name}`;
+    }
+
+    // 計算各帳戶餘額與本月收支指標
+    function computeMetrics() {
+      const balances = { CASH: 0, BANK: 0 };
+      state.easyCards.forEach((c) => {
+        balances[c.id] = 0;
+      });
+
+      let monthIncome = 0;
+      let monthExpense = 0;
+
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth();
+
+      for (const tx of state.transactions) {
+        const amt = Number(tx.amount) || 0;
+        if (!Object.prototype.hasOwnProperty.call(balances, tx.account)) {
+          balances[tx.account] = 0;
+        }
+        if (tx.type === 'income') {
+          balances[tx.account] += amt;
+        } else {
+          balances[tx.account] -= amt;
+        }
+
+        const d = new Date(tx.timestamp);
+        const isSameMonth = d.getFullYear() === curYear && d.getMonth() === curMonth;
+        const matchesAcc = ui.selectedAccount === 'ALL' || tx.account === ui.selectedAccount;
+
+        if (isSameMonth && matchesAcc) {
+          if (tx.type === 'income') {
+            monthIncome += amt;
+          } else {
+            monthExpense += amt;
+          }
+        }
+      }
+
+      let totalBalance = 0;
+      Object.values(balances).forEach((v) => {
+        totalBalance += v;
+      });
+
+      return {
+        balances,
+        totalBalance,
+        monthIncome,
+        monthExpense,
+        monthNet: monthIncome - monthExpense
+      };
+    }
+
+    // 渲染頂部餘額與本月統計
+    function renderSummary() {
+      const metrics = computeMetrics();
+      const labelEl = document.getElementById('balance-label');
+      const hintEl = document.getElementById('balance-edit-hint');
+      const valEl = document.getElementById('display-balance');
+      const btnEditBal = document.getElementById('btn-edit-balance');
+
+      if (ui.selectedAccount === 'ALL') {
+        labelEl.textContent = '總資產淨額';
+        hintEl.textContent = state.isLocked ? '已鎖定' : '全部加總';
+        valEl.textContent = formatNTD(metrics.totalBalance);
+        btnEditBal.disabled = true;
+      } else {
+        const accName = getAccountName(ui.selectedAccount);
+        labelEl.textContent = `${accName} 餘額`;
+        hintEl.textContent = state.isLocked ? '已鎖定' : '點擊調整';
+        valEl.textContent = formatNTD(metrics.balances[ui.selectedAccount] || 0);
+        btnEditBal.disabled = state.isLocked;
+      }
+
+      document.getElementById('month-income').textContent = formatNTD(metrics.monthIncome);
+      document.getElementById('month-expense').textContent = formatNTD(metrics.monthExpense);
+
+      const netEl = document.getElementById('month-net');
+      netEl.textContent = (metrics.monthNet > 0 ? '+' : '') + formatNTD(metrics.monthNet);
+      netEl.className = 'text-xs sm:text-base font-semibold tabular-nums mt-0.5 truncate ' +
+        (metrics.monthNet > 0 ? 'text-[#34D399]' : metrics.monthNet < 0 ? 'text-[#F87171]' : 'text-white');
+    }
+
+    // 格式化短日期時間
+    function formatShortDate(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '--/--';
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${min}`;
+    }
+
+    // 渲染收支明細列表
+    function renderTransactions() {
+      const container = document.getElementById('tx-list-container');
+      const countBadge = document.getElementById('tx-count-badge');
+      const query = ui.searchQuery.trim().toLowerCase();
+
+      const filtered = state.transactions.filter((tx) => {
+        if (ui.selectedAccount !== 'ALL' && tx.account !== ui.selectedAccount) {
+          return false;
+        }
+        if (query) {
+          const noteMatch = (tx.note || '').toLowerCase().includes(query);
+          const accMatch = getAccountName(tx.account).toLowerCase().includes(query);
+          if (!noteMatch && !accMatch) return false;
+        }
+        return true;
+      });
+
+      countBadge.textContent = `${filtered.length} 筆`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center px-4">
+            <p class="text-xs font-medium text-[#8E8E93]">目前沒有符合條件的收支紀錄</p>
+            <p class="text-[11px] text-[#52525B] mt-1">在「記一筆」輸入金額即可快速入帳</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach((tx) => {
+        const row = document.createElement('div');
+        row.className = 'py-2.5 px-1.5 flex items-center justify-between gap-2 hover:bg-[#141414]/60 rounded-xl transition-colors';
+
+        const isIncome = tx.type === 'income';
+        const amountColor = isIncome ? 'text-[#34D399]' : 'text-[#F87171]';
+        const sign = isIncome ? '+' : '-';
+        const accName = getAccountName(tx.account);
+        const displayTitle = tx.note && tx.note.trim() ? tx.note.trim() : (isIncome ? '收入紀錄' : '支出紀錄');
+        const isPendingDel = ui.pendingDeleteId === tx.id;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="shrink-0 px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] whitespace-nowrap">
+              ${escapeHTML(accName)}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-medium text-white truncate">${escapeHTML(displayTitle)}</div>
+              <div class="text-[10px] text-[#8E8E93] tabular-nums mt-0.5">${formatShortDate(tx.timestamp)}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs sm:text-sm font-bold tabular-nums ${amountColor}">
+              ${sign}${formatNTD(tx.amount)}
+            </span>
+            <button
+              type="button"
+              data-del-id="${tx.id}"
+              ${state.isLocked ? 'disabled' : ''}
+              class="del-tx-btn px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors disabled:opacity-30 disabled:pointer-events-none ${
+                isPendingDel
+                  ? 'bg-[#F87171]/20 border-[#F87171] text-[#F87171]'
+                  : 'bg-[#141414] border-[#262626] text-[#8E8E93] hover:text-[#F87171]'
+              }"
+            >
+              ${isPendingDel ? '確認' : '刪除'}
+            </button>
+          </div>
+        `;
+
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll('.del-tx-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.isLocked) return;
+          const id = btn.getAttribute('data-del-id');
+          if (ui.pendingDeleteId === id) {
+            deleteTransaction(id);
+          } else {
+            ui.pendingDeleteId = id;
+            clearTimeout(ui.deleteTimer);
+            ui.deleteTimer = setTimeout(() => {
+              ui.pendingDeleteId = null;
+              renderTransactions();
+            }, 2500);
+            renderTransactions();
+          }
+        });
+      });
+    }
+
+    // 新增收支紀錄
+    function addTransaction(type, account, amount, note) {
+      if (state.isLocked) {
+        showToast('目前為鎖定狀態，無法新增紀錄');
+        return;
+      }
+      const tx = {
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type,
+        account,
+        amount: Math.round(amount),
+        note: (note || '').trim(),
+        timestamp: new Date().toISOString()
+      };
+      state.transactions.unshift(tx);
+      saveState();
+      renderAll();
+      showToast(`${getAccountName(account)} 已記${type === 'income' ? '收入' : '支出'} ${formatNTD(tx.amount)}`);
+    }
+
+    // 刪除收支紀錄
+    function deleteTransaction(id) {
+      if (state.isLocked) return;
+      state.transactions = state.transactions.filter((t) => t.id !== id);
+      ui.pendingDeleteId = null;
+      saveState();
+      renderAll();
+      showToast('已刪除該筆明細');
+    }
+
+    // 切換手機版雙頁籤佈局（md 以上自動展開雙欄）
+    function applyResponsiveLayout() {
+      const isDesktop = window.innerWidth >= 768;
+      const panelEntry = document.getElementById('panel-entry');
+      const panelHistory = document.getElementById('panel-history');
+
+      if (isDesktop) {
+        panelEntry.classList.remove('hidden');
+        panelEntry.classList.add('flex');
+        panelHistory.classList.remove('hidden');
+        panelHistory.classList.add('flex');
+        return;
+      }
+
+      // 手機窄螢幕（< 768px）
+      if (ui.mobileTab === 'entry') {
+        panelEntry.classList.remove('hidden');
+        panelEntry.classList.add('flex');
+        panelHistory.classList.add('hidden');
+        panelHistory.classList.remove('flex');
+      } else {
+        panelEntry.classList.add('hidden');
+        panelEntry.classList.remove('flex');
+        panelHistory.classList.remove('hidden');
+        panelHistory.classList.add('flex');
+      }
+
+      document.querySelectorAll('.mob-tab-btn').forEach((btn) => {
+        const tab = btn.getAttribute('data-mobile-tab');
+        btn.className = tab === ui.mobileTab
+          ? 'mob-tab-btn py-2.5 rounded-xl text-xs font-semibold bg-white text-black transition-all'
+          : 'mob-tab-btn py-2.5 rounded-xl text-xs font-semibold text-[#8E8E93] hover:text-white transition-all';
+      });
+    }
+
+    // 渲染管理多張悠遊卡清單
+    function renderManageCardsList() {
+      const listEl = document.getElementById('manage-cards-list');
+      const metrics = computeMetrics();
+      listEl.innerHTML = '';
+
+      state.easyCards.forEach((card) => {
+        const bal = metrics.balances[card.id] || 0;
+        const canDelete = state.easyCards.length > 1;
+        const item = document.createElement('div');
+        item.className = 'bg-[#141414] border border-[#262626] rounded-xl p-2.5 flex items-center justify-between gap-2';
+
+        item.innerHTML = `
+          <div class="flex flex-col gap-1 flex-1 min-w-0">
+            <input
+              type="text"
+              maxlength="16"
+              value="${escapeHTML(card.name)}"
+              data-rename-id="${card.id}"
+              class="card-rename-input bg-[#0D0D0D] border border-[#262626] focus:border-white rounded-lg px-2 py-1 text-xs font-semibold text-white outline-none w-full"
+            />
+            <span class="text-[11px] text-[#8E8E93] tabular-nums">目前餘額：${formatNTD(bal)}</span>
+          </div>
+          <button
+            type="button"
+            data-remove-card="${card.id}"
+            ${canDelete ? '' : 'disabled'}
+            class="card-remove-btn shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              canDelete
+                ? 'bg-[#0D0D0D] border-[#262626] text-[#F87171] hover:border-[#F87171]'
+                : 'bg-[#0D0D0D] border-[#262626] text-[#52525B] opacity-40 pointer-events-none'
+            }"
+          >
+            移除
+          </button>
+        `;
+        listEl.appendChild(item);
+      });
+
+      // 綁定卡片改名
+      listEl.querySelectorAll('.card-rename-input').forEach((input) => {
+        input.addEventListener('change', () => {
+          const id = input.getAttribute('data-rename-id');
+          const newName = input.value.trim();
+          if (!newName) return;
+          const target = state.easyCards.find((c) => c.id === id);
+          if (target) {
+            target.name = newName;
+            saveState();
+            renderAccountTabs();
+            renderSummary();
+            renderTransactions();
+            showToast(`已更名為「${newName}」`);
+          }
+        });
+      });
+
+      // 綁定移除卡片
+      listEl.querySelectorAll('.card-remove-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.easyCards.length <= 1) return;
+          const id = btn.getAttribute('data-remove-card');
+          const removed = state.easyCards.find((c) => c.id === id);
+          state.easyCards = state.easyCards.filter((c) => c.id !== id);
+          if (ui.selectedAccount === id) {
+            ui.selectedAccount = 'ALL';
+          }
+          saveState();
+          renderManageCardsList();
+          renderAll();
+          showToast(`已移除「${removed ? removed.name : '悠遊卡'}」`);
+        });
+      });
+    }
+
+    // 整體畫面重繪
+    function renderAll() {
+      renderAccountTabs();
+      renderSummary();
+      renderTransactions();
+      applyLockState();
+      applyResponsiveLayout();
+    }
+
+    // 綁定所有互動事件
+    function bindEvents() {
+      // 防誤觸鎖定開關
+      document.getElementById('btn-lock-toggle').addEventListener('click', () => {
+        state.isLocked = !state.isLocked;
+        saveState();
+        renderAll();
+        showToast(state.isLocked ? '已開啟防誤觸鎖定' : '已解除鎖定');
+      });
+
+      // 支出 / 收入切換
+      const btnExpense = document.getElementById('type-expense');
+      const btnIncome = document.getElementById('type-income');
+
+      btnExpense.addEventListener('click', () => {
+        ui.entryType = 'expense';
+        btnExpense.className = 'py-1 rounded-lg text-xs font-semibold bg-[#F87171]/20 text-[#F87171] border border-[#F87171]/40 transition-all';
+        btnIncome.className = 'py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all';
+      });
+
+      btnIncome.addEventListener('click', () => {
+        ui.entryType = 'income';
+        btnIncome.className = 'py-1 rounded-lg text-xs font-semibold bg-[#34D399]/20 text-[#34D399] border border-[#34D399]/40 transition-all';
+        btnExpense.className = 'py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all';
+      });
+
+      // 快捷金額加法按鈕
+      const inputAmount = document.getElementById('input-amount');
+      document.querySelectorAll('.quick-amt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.isLocked) return;
+          const addVal = Number(btn.getAttribute('data-add')) || 0;
+          const curVal = Number(inputAmount.value) || 0;
+          inputAmount.value = curVal + addVal;
+        });
+      });
+
+      document.getElementById('btn-clear-amt').addEventListener('click', () => {
+        if (state.isLocked) return;
+        inputAmount.value = '';
+        inputAmount.focus();
+      });
+
+      // 送出新增紀錄
+      const inputNote = document.getElementById('input-note');
+      function handleAddRecord() {
+        if (state.isLocked) {
+          showToast('目前為鎖定狀態，請先解鎖');
+          return;
+        }
+        const amt = Number(inputAmount.value);
+        if (!amt || amt <= 0) {
+          showToast('請輸入大於 0 的金額');
+          inputAmount.focus();
+          return;
+        }
+        const targetAcc = getEffectiveEntryAccount();
+        addTransaction(ui.entryType, targetAcc.id, amt, inputNote.value);
+        inputAmount.value = '';
+        inputNote.value = '';
+      }
+
+      document.getElementById('btn-submit-tx').addEventListener('click', handleAddRecord);
+      inputAmount.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAddRecord();
+      });
+      inputNote.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAddRecord();
+      });
+
+      // 明細搜尋框
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        ui.searchQuery = e.target.value;
+        renderTransactions();
+      });
+
+      // 手機版底部雙頁籤切換
+      document.querySelectorAll('.mob-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.mobileTab = btn.getAttribute('data-mobile-tab');
+          applyResponsiveLayout();
+        });
+      });
+
+      window.addEventListener('resize', applyResponsiveLayout);
+
+      // 彈窗：新增悠遊卡
+      const modalAddCard = document.getElementById('modal-add-card');
+      const inputCardName = document.getElementById('input-card-name');
+      const inputCardInitBal = document.getElementById('input-card-init-bal');
+
+      document.getElementById('btn-open-add-card').addEventListener('click', () => {
+        if (state.isLocked) return;
+        inputCardName.value = `悠遊卡 ${state.easyCards.length + 1}`;
+        inputCardInitBal.value = '';
+        modalAddCard.classList.remove('hidden');
+        inputCardName.focus();
+        inputCardName.select();
+      });
+
+      function closeAddCardModal() {
+        modalAddCard.classList.add('hidden');
+      }
+      document.getElementById('btn-close-add-card').addEventListener('click', closeAddCardModal);
+      document.getElementById('btn-cancel-add-card').addEventListener('click', closeAddCardModal);
+
+      document.getElementById('btn-confirm-add-card').addEventListener('click', () => {
+        if (state.isLocked) return;
+        const name = inputCardName.value.trim() || `悠遊卡 ${state.easyCards.length + 1}`;
+        const initBal = Math.round(Number(inputCardInitBal.value) || 0);
+        const newId = 'CARD_' + Date.now();
+        state.easyCards.push({ id: newId, name });
+        ui.selectedAccount = newId;
+
+        if (initBal !== 0) {
+          state.transactions.unshift({
+            id: 'tx_' + Date.now() + '_init',
+            type: initBal > 0 ? 'income' : 'expense',
+            account: newId,
+            amount: Math.abs(initBal),
+            note: '卡片初始餘額設定',
+            timestamp: new Date().toISOString()
+          });
+        }
+
+        saveState();
+        closeAddCardModal();
+        renderAll();
+        showToast(`已新增「${name}」`);
+      });
+
+      // 彈窗：管理多張悠遊卡
+      const modalManageCards = document.getElementById('modal-manage-cards');
+      document.getElementById('btn-manage-cards').addEventListener('click', () => {
+        if (state.isLocked) return;
+        renderManageCardsList();
+        modalManageCards.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-manage-cards').addEventListener('click', () => {
+        modalManageCards.classList.add('hidden');
+      });
+
+      // 彈窗：快速調整單一帳戶餘額
+      const modalEditBal = document.getElementById('modal-edit-balance');
+      const inputTargetBal = document.getElementById('input-target-balance');
+
+      document.getElementById('btn-edit-balance').addEventListener('click', () => {
+        if (state.isLocked || ui.selectedAccount === 'ALL') return;
+        const metrics = computeMetrics();
+        const curBal = metrics.balances[ui.selectedAccount] || 0;
+        document.getElementById('modal-bal-title').textContent = `調整「${getAccountName(ui.selectedAccount)}」實際餘額`;
+        inputTargetBal.value = curBal;
+        modalEditBal.classList.remove('hidden');
+        inputTargetBal.focus();
+        inputTargetBal.select();
+      });
+
+      function closeEditBalModal() {
+        modalEditBal.classList.add('hidden');
+      }
+      document.getElementById('btn-close-edit-bal').addEventListener('click', closeEditBalModal);
+      document.getElementById('btn-cancel-edit-bal').addEventListener('click', closeEditBalModal);
+
+      document.getElementById('btn-confirm-edit-bal').addEventListener('click', () => {
+        if (state.isLocked || ui.selectedAccount === 'ALL') return;
+        const targetVal = Math.round(Number(inputTargetBal.value));
+        if (isNaN(targetVal)) {
+          showToast('請輸入有效的數字金額');
+          return;
+        }
+        const metrics = computeMetrics();
+        const curBal = metrics.balances[ui.selectedAccount] || 0;
+        const diff = targetVal - curBal;
+        closeEditBalModal();
+        if (diff === 0) {
+          showToast('餘額未變動');
+          return;
+        }
+        addTransaction(diff > 0 ? 'income' : 'expense', ui.selectedAccount, Math.abs(diff), '手動餘額調整');
+      });
+
+      // 雙擊確認重置所有資料
+      const btnReset = document.getElementById('btn-reset');
+      btnReset.addEventListener('click', () => {
+        if (state.isLocked) return;
+        if (!ui.resetConfirmPending) {
+          ui.resetConfirmPending = true;
+          btnReset.textContent = '確認清除?';
+          btnReset.classList.add('text-[#F87171]', 'border-[#F87171]');
+          clearTimeout(ui.resetTimer);
+          ui.resetTimer = setTimeout(() => {
+            ui.resetConfirmPending = false;
+            btnReset.textContent = '重置';
+            btnReset.classList.remove('text-[#F87171]', 'border-[#F87171]');
+          }, 3000);
+        } else {
+          clearTimeout(ui.resetTimer);
+          ui.resetConfirmPending = false;
+          btnReset.textContent = '重置';
+          btnReset.classList.remove('text-[#F87171]', 'border-[#F87171]');
+          state = {
+            isLocked: false,
+            easyCards: [{ id: 'CARD_1', name: '悠遊卡 1' }],
+            transactions: []
+          };
+          ui.selectedAccount = 'ALL';
+          saveState();
+          renderAll();
+          showToast('已重置所有帳本與卡片資料');
+        }
+      });
+    }
+
+    // 初始化啟動
+    loadLocalState();
+    bindEvents();
+    renderAll();
+    initCloudSync();
+  </script>
+</body>
+</html>
