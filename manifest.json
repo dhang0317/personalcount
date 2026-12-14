@@ -1,0 +1,25 @@
+{
+  "name": "個人新台幣帳本",
+  "short_name": "新台幣帳本",
+  "description": "極簡純黑個人新台幣帳本，支援現金、銀行、多張悠遊卡與雲端即時同步",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
