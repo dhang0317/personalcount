@@ -76,25 +76,29 @@
     .mobile-nav-safe {
       padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
     }
+    /* 手機頂部狀態列預留安全區距離 */
+    .header-safe-top {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    }
   </style>
 </head>
 <body class="bg-[#000000] text-[#FFFFFF] flex flex-col select-none">
 
   <!-- 頂部導覽、防誤觸鎖定與帳戶頁籤區 -->
-  <header class="shrink-0 bg-[#000000] border-b border-[#262626] px-3 sm:px-5 pt-2.5 pb-2.5 z-20">
+  <header class="shrink-0 bg-[#000000] border-b border-[#262626] px-3 sm:px-5 header-safe-top pb-2.5 z-20">
     <div class="max-w-7xl mx-auto flex flex-col gap-2">
 
-      <!-- 第一列：標題 + 同步狀態 + 鎖定鈕 + 重置鈕 -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 shrink-0">
+      <!-- 第一列：標題 + 同步狀態 + 鎖定鈕 + 重置鈕 + 登出鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        <div class="flex items-center gap-2 min-w-0">
           <span class="w-1.5 h-5 rounded-sm bg-white shrink-0"></span>
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">個人新台幣帳本</h1>
-          <span id="sync-status" class="px-2 py-0.5 rounded-full bg-[#0D0D0D] border border-[#262626] text-[10px] font-medium text-[#8E8E93] whitespace-nowrap">
+          <span id="sync-status" class="px-2 py-0.5 rounded-full bg-[#0D0D0D] border border-[#262626] text-[10px] font-medium text-[#8E8E93] whitespace-nowrap shrink-0">
             連線中...
           </span>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0 ml-auto">
           <!-- 防誤觸鎖定切換鈕 -->
           <button
             id="btn-lock-toggle"
