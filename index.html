@@ -112,6 +112,16 @@
           >
             重置
           </button>
+
+          <!-- 切換 / 登出帳本按鈕 -->
+          <button
+            id="btn-logout"
+            type="button"
+            title="切換或登出目前帳本"
+            class="px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] transition-colors whitespace-nowrap"
+          >
+            登出
+          </button>
         </div>
       </div>
 
@@ -372,6 +382,55 @@
     </div>
   </div>
 
+  <!-- 彈窗 4：登入畫面（帳號 + 密碼 / PIN 碼） -->
+  <div id="login-overlay" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="login-form" class="w-full max-w-sm bg-[#0D0D0D] border border-[#262626] rounded-2xl p-6 flex flex-col gap-4 shadow-2xl">
+      <div class="flex flex-col items-center text-center gap-2">
+        <img src="icon-192.png" alt="個人新台幣帳本" class="w-12 h-12 rounded-xl" />
+        <h2 class="text-lg font-bold tracking-tight text-white">個人新台幣帳本</h2>
+        <p class="text-xs text-[#8E8E93]">輸入帳號與密碼／PIN 碼，開啟你的獨立雲端帳本</p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="login-username" class="text-[11px] font-medium text-[#8E8E93]">帳號名稱</label>
+        <input
+          id="login-username"
+          type="text"
+          autocomplete="username"
+          maxlength="32"
+          placeholder="例如：Jeffery、小明"
+          class="w-full bg-[#141414] border border-[#262626] focus:border-amber-400/70 rounded-xl px-3 py-2.5 text-sm text-white placeholder-[#52525B] outline-none transition-colors"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="login-password" class="text-[11px] font-medium text-[#8E8E93]">密碼 / PIN 碼</label>
+        <input
+          id="login-password"
+          type="password"
+          autocomplete="current-password"
+          maxlength="64"
+          placeholder="輸入你的專屬密碼或數字 PIN"
+          class="w-full bg-[#141414] border border-[#262626] focus:border-amber-400/70 rounded-xl px-3 py-2.5 text-sm text-white placeholder-[#52525B] outline-none transition-colors"
+        />
+      </div>
+
+      <p id="login-error" class="hidden text-xs text-[#F87171] text-center"></p>
+
+      <button
+        id="btn-login-submit"
+        type="submit"
+        class="w-full py-2.5 rounded-xl bg-white text-black text-sm font-semibold hover:bg-neutral-200 active:scale-[0.99] transition-all"
+      >
+        進入我的帳本
+      </button>
+
+      <p class="text-[11px] leading-relaxed text-[#71717A] text-center">
+        相同「帳號＋密碼」可在手機、平板、電腦即時同步；不同帳密會各自建立獨立帳本。
+      </p>
+    </form>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
@@ -387,22 +446,41 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const ledgerDocRef = doc(db, "ledgers", "default");
+    let ledgerDocRef = null;
+    let unsubscribeCloud = null;
+    let currentSession = null; // { username: string, docId: string }
 
     const STORAGE_KEY = 'personal_ntd_ledger_v3';
+    const SESSION_KEY = 'personal_ntd_ledger_session_v1';
+    // SHA-256("jeffery:<password>")，不儲存明文密碼，綁定至既有的 ledgers/default 雲端帳本
+    const OWNER_CREDENTIAL_HASH = '8904e4c316e8a16e0a271c7ae012ab88d09211bf0cad95faf5d563d8df2dfa59';
+
+    function createDefaultState() {
+      return {
+        isLocked: false,
+        accountNames: {
+          CASH: '現金',
+          BANK: '銀行'
+        },
+        easyCards: [
+          { id: 'CARD_1', name: '悠遊卡 1' }
+        ],
+        transactions: []
+      };
+    }
+
+    // 計算帳號與密碼的 SHA-256 雜湊值（帳號不分大小寫）
+    async function hashCredentials(username, password) {
+      const normalized = `${username.trim().toLowerCase()}:${password.trim()}`;
+      const data = new TextEncoder().encode(normalized);
+      const hashBuf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
 
     // 持久化狀態結構（已移除實體錢包面額點算資料）
-    let state = {
-      isLocked: false,
-      accountNames: {
-        CASH: '現金',
-        BANK: '銀行'
-      },
-      easyCards: [
-        { id: 'CARD_1', name: '悠遊卡 1' }
-      ],
-      transactions: []
-    };
+    let state = createDefaultState();
 
     // 介面暫態控制
     let ui = {
@@ -475,10 +553,19 @@
         .replace(/"/g, '&quot;');
     }
 
-    // 從 localStorage 載入本機快取（並相容舊版儲存鍵）
+    function getLocalStorageKey() {
+      return currentSession ? `${STORAGE_KEY}_${currentSession.docId}` : STORAGE_KEY;
+    }
+
+    // 從 localStorage 載入本機快取（各帳本獨立儲存，default 帳本相容舊版鍵值）
     function loadLocalState() {
+      state = createDefaultState();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('personal_ntd_ledger_v2');
+        const key = getLocalStorageKey();
+        let raw = localStorage.getItem(key);
+        if (!raw && currentSession && currentSession.docId === 'default') {
+          raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('personal_ntd_ledger_v2');
+        }
         if (raw) {
           const parsed = JSON.parse(raw);
           if (typeof parsed.isLocked === 'boolean') {
@@ -504,8 +591,9 @@
 
     // 寫入本機快取
     function saveLocalState() {
+      if (!currentSession) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getLocalStorageKey(), JSON.stringify(state));
       } catch (err) {
         console.error('寫入本機資料失敗:', err);
         showToast('本機儲存空間已滿');
@@ -514,6 +602,7 @@
 
     // 儲存資料至本機快取與 Firebase Firestore
     function saveState() {
+      if (!ledgerDocRef) return;
       saveLocalState();
       setSyncStatus('syncing', '同步中...');
       setDoc(ledgerDocRef, {
@@ -532,7 +621,13 @@
 
     // 啟動 Firebase 即時監聽
     function initCloudSync() {
-      onSnapshot(
+      if (!ledgerDocRef) return;
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+      setSyncStatus('syncing', '連線中...');
+      unsubscribeCloud = onSnapshot(
         ledgerDocRef,
         (snap) => {
           if (snap.exists()) {
@@ -1235,13 +1330,111 @@
           showToast('已重置所有帳本與卡片資料');
         }
       });
+
+      // 登出 / 切換帳本按鈕
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        logoutSession();
+      });
+
+      // 登入表單送出
+      const loginForm = document.getElementById('login-form');
+      const inputUser = document.getElementById('login-username');
+      const inputPass = document.getElementById('login-password');
+      const loginError = document.getElementById('login-error');
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = inputUser.value.trim();
+        const password = inputPass.value.trim();
+
+        if (!username || !password) {
+          loginError.textContent = '請輸入帳號名稱與密碼／PIN 碼';
+          loginError.classList.remove('hidden');
+          return;
+        }
+
+        loginError.classList.add('hidden');
+        try {
+          const hashHex = await hashCredentials(username, password);
+          const docId = hashHex === OWNER_CREDENTIAL_HASH
+            ? 'default'
+            : `u_${hashHex.slice(0, 24)}`;
+
+          const session = { username, docId };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+          inputPass.value = '';
+          startSession(session);
+          showToast(`歡迎回來，${username}`);
+        } catch (err) {
+          console.error('登入驗證失敗:', err);
+          loginError.textContent = '登入失敗，請稍後再試';
+          loginError.classList.remove('hidden');
+        }
+      });
+    }
+
+    // 啟動指定使用者的雲端帳本工作階段
+    function startSession(session) {
+      currentSession = session;
+      ledgerDocRef = doc(db, 'ledgers', session.docId);
+      ui.selectedAccount = 'ALL';
+      ui.searchQuery = '';
+      const searchEl = document.getElementById('filter-search');
+      if (searchEl) searchEl.value = '';
+
+      const logoutBtn = document.getElementById('btn-logout');
+      if (logoutBtn) {
+        logoutBtn.textContent = `${session.username} · 登出`;
+      }
+
+      document.getElementById('login-overlay').classList.add('hidden');
+      loadLocalState();
+      renderAll();
+      initCloudSync();
+    }
+
+    // 登出目前帳本並返回登入畫面
+    function logoutSession() {
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+      currentSession = null;
+      ledgerDocRef = null;
+      localStorage.removeItem(SESSION_KEY);
+      state = createDefaultState();
+      ui.selectedAccount = 'ALL';
+      setSyncStatus('offline', '未登入');
+      renderAll();
+
+      const logoutBtn = document.getElementById('btn-logout');
+      if (logoutBtn) logoutBtn.textContent = '登出';
+
+      const overlay = document.getElementById('login-overlay');
+      overlay.classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-username').focus();
     }
 
     // 初始化啟動
-    loadLocalState();
     bindEvents();
     renderAll();
-    initCloudSync();
+
+    try {
+      const savedRaw = localStorage.getItem(SESSION_KEY);
+      const savedSession = savedRaw ? JSON.parse(savedRaw) : null;
+      if (savedSession && savedSession.username && savedSession.docId) {
+        startSession(savedSession);
+      } else {
+        setSyncStatus('offline', '請先登入');
+        document.getElementById('login-overlay').classList.remove('hidden');
+        document.getElementById('login-username').focus();
+      }
+    } catch {
+      setSyncStatus('offline', '請先登入');
+      document.getElementById('login-overlay').classList.remove('hidden');
+    }
   </script>
 </body>
 </html>
