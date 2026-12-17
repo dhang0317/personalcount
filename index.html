@@ -76,9 +76,14 @@
     .mobile-nav-safe {
       padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
     }
-    /* 手機頂部狀態列預留安全區距離 */
+    /* 手機頂部狀態列預留安全區距離（相容 Android / iOS PWA standalone） */
     .header-safe-top {
       padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    }
+    @media (display-mode: standalone) {
+      .header-safe-top {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 10px), 36px);
+      }
     }
   </style>
 </head>
@@ -151,34 +156,34 @@
       </div>
 
       <!-- 第三列：帳戶餘額（可點擊快速修正餘額）與本月收支指標卡 -->
-      <div class="grid grid-cols-12 gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
         <!-- 當前檢視帳戶餘額 -->
         <button
           id="btn-edit-balance"
           type="button"
           title="點擊調整目前帳戶實際餘額"
-          class="col-span-5 sm:col-span-4 bg-[#0D0D0D] border border-[#262626] hover:border-[#404040] rounded-xl px-3 py-2 flex flex-col justify-center text-left transition-colors disabled:pointer-events-none"
+          class="sm:col-span-4 bg-[#0D0D0D] border border-[#262626] hover:border-[#404040] rounded-xl px-3 py-2 flex flex-row sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-2 sm:gap-0 text-left transition-colors disabled:pointer-events-none"
         >
-          <div class="flex items-center justify-between gap-1 w-full">
-            <span id="balance-label" class="text-[11px] font-medium text-[#8E8E93] truncate">總資產淨額</span>
+          <div class="flex items-center sm:justify-between gap-1.5 sm:w-full min-w-0">
+            <span id="balance-label" class="text-xs sm:text-[11px] font-medium text-[#8E8E93] truncate">總資產淨額</span>
             <span id="balance-edit-hint" class="text-[10px] text-[#52525B] shrink-0">全部加總</span>
           </div>
-          <div id="display-balance" class="text-base sm:text-2xl font-bold tracking-tight text-white tabular-nums mt-0.5 truncate w-full">
+          <div id="display-balance" class="text-lg sm:text-2xl font-bold tracking-tight text-white tabular-nums sm:mt-0.5 shrink-0 sm:w-full sm:truncate">
             NT$ 0
           </div>
         </button>
 
         <!-- 本月收入 / 本月支出 / 本月結餘 -->
-        <div class="col-span-7 sm:col-span-8 bg-[#0D0D0D] border border-[#262626] rounded-xl px-2.5 sm:px-4 py-2 grid grid-cols-3 divide-x divide-[#262626]">
-          <div class="pr-1.5 sm:pr-3 flex flex-col justify-center min-w-0">
+        <div class="sm:col-span-8 bg-[#0D0D0D] border border-[#262626] rounded-xl px-3 sm:px-4 py-2 grid grid-cols-3 divide-x divide-[#262626]">
+          <div class="pr-2 sm:pr-3 flex flex-col justify-center min-w-0">
             <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月收入</span>
             <span id="month-income" class="text-xs sm:text-base font-semibold text-[#34D399] tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
-          <div class="px-1.5 sm:px-3 flex flex-col justify-center min-w-0">
+          <div class="px-2 sm:px-3 flex flex-col justify-center min-w-0">
             <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月支出</span>
             <span id="month-expense" class="text-xs sm:text-base font-semibold text-[#F87171] tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
-          <div class="pl-1.5 sm:pl-3 flex flex-col justify-center min-w-0">
+          <div class="pl-2 sm:pl-3 flex flex-col justify-center min-w-0">
             <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月結餘</span>
             <span id="month-net" class="text-xs sm:text-base font-semibold text-white tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
