@@ -76,13 +76,13 @@
     .mobile-nav-safe {
       padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
     }
-    /* 手機頂部狀態列預留安全區距離（相容 Android / iOS PWA standalone） */
+    /* 手機頂部狀態列預留安全區距離（相容 Android 15+ edge-to-edge / PWA） */
     .header-safe-top {
       padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
     }
-    @media (display-mode: standalone) {
+    @media (max-width: 767px) {
       .header-safe-top {
-        padding-top: max(calc(env(safe-area-inset-top, 0px) + 10px), 36px);
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 44px);
       }
     }
   </style>
