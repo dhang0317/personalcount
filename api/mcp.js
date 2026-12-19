@@ -12,7 +12,8 @@ const SERVER_INSTRUCTIONS = `你是「個人新台幣帳本」的記帳助手。
    範例：支出 現金 120 午餐
    範例：收入 銀行 35000 薪水
 2. 若不確定使用者目前有哪些帳戶名稱（如現金、銀行、或自訂的悠遊卡／標籤名稱），請先呼叫 get_input_format 取得最新帳戶清單與格式，再提供給使用者。
-3. 確認類型（支出/收入）、帳戶、金額後，呼叫 add_transaction 完成入帳，並回報入帳結果與最新餘額。`;
+3. 確認類型（支出/收入）、帳戶、金額後，呼叫 add_transaction 完成入帳，並回報入帳結果與最新餘額。
+4. 你可以呼叫 set_lock 自行開啟或關閉「防誤觸鎖定」。若入帳或刪除時發現帳本已鎖定，請依使用者需求呼叫 set_lock(locked: false) 解鎖，操作完成後可視情況重新上鎖。`;
 
 function resolveDocId(req) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -252,6 +253,21 @@ const TOOLS = [
       required: ['id'],
       additionalProperties: false
     }
+  },
+  {
+    name: 'set_lock',
+    description: '開啟或關閉帳本的「防誤觸鎖定」狀態。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        locked: {
+          type: 'boolean',
+          description: 'true 為鎖定（凍結新增與刪除），false 為解鎖'
+        }
+      },
+      required: ['locked'],
+      additionalProperties: false
+    }
   }
 ];
 
@@ -289,7 +305,7 @@ async function handleToolCall(docId, name, args = {}) {
     if (ledger.isLocked) {
       return {
         isError: true,
-        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態，請先在網頁右上角解鎖後再入帳。' }]
+        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態。你可以先呼叫 set_lock(locked: false) 解鎖後再入帳，完成後可視需要再上鎖。' }]
       };
     }
 
@@ -368,7 +384,7 @@ async function handleToolCall(docId, name, args = {}) {
     if (ledger.isLocked) {
       return {
         isError: true,
-        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態，無法刪除紀錄。' }]
+        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態。你可以先呼叫 set_lock(locked: false) 解鎖後再刪除紀錄。' }]
       };
     }
     const id = String(args.id || '').trim();
@@ -382,6 +398,25 @@ async function handleToolCall(docId, name, args = {}) {
     }
     await saveLedger(docId, ledger);
     return { content: [{ type: 'text', text: `🗑️ 已刪除交易紀錄：${id}` }] };
+  }
+
+  if (name === 'set_lock') {
+    if (typeof args.locked !== 'boolean') {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '請提供布林值參數 locked（true 為鎖定，false 為解鎖）。' }]
+      };
+    }
+    ledger.isLocked = args.locked;
+    await saveLedger(docId, ledger);
+    return {
+      content: [{
+        type: 'text',
+        text: args.locked
+          ? '🔒 已將帳本設為「防誤觸鎖定」狀態，新增與刪除已凍結。'
+          : '🔓 已解除帳本「防誤觸鎖定」狀態，現在可以新增或刪除紀錄。'
+      }]
+    };
   }
 
   return {
