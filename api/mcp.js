@@ -570,11 +570,14 @@ async function handleToolCall(docId, name, args = {}) {
       };
     }
     ledger.easyCards = ledger.easyCards.filter((c) => c.id !== acc.id);
+    const beforeTxCount = ledger.transactions.length;
+    ledger.transactions = ledger.transactions.filter((t) => t.account !== acc.id);
+    const removedTxCount = beforeTxCount - ledger.transactions.length;
     await saveLedger(docId, ledger);
     return {
       content: [{
         type: 'text',
-        text: `🗑️ 已刪除帳戶「${acc.name}」（ID: ${acc.id}）。`
+        text: `🗑️ 已刪除帳戶「${acc.name}」（ID: ${acc.id}）${removedTxCount > 0 ? `，並一併清除 ${removedTxCount} 筆該帳戶的交易明細` : ''}。`
       }]
     };
   }
