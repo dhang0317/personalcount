@@ -268,6 +268,59 @@ const TOOLS = [
       required: ['locked'],
       additionalProperties: false
     }
+  },
+  {
+    name: 'add_account',
+    description: '新增一個自訂帳戶、錢包或悠遊卡，可選擇設定初始餘額。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: '帳戶／錢包／悠遊卡名稱（最多 16 字，例如：通勤卡、私房錢、玉山銀行）'
+        },
+        initialBalance: {
+          type: 'number',
+          description: '初始餘額（選填，新台幣整數，預設 0）'
+        }
+      },
+      required: ['name'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'rename_account',
+    description: '編輯或重新命名既有的帳戶、錢包或悠遊卡（包含預設的現金、銀行）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        account: {
+          type: 'string',
+          description: '原本的帳戶名稱或 ID（例如：現金、銀行、悠遊卡 1，或 CASH / BANK / CARD_1）'
+        },
+        newName: {
+          type: 'string',
+          description: '新的帳戶名稱（最多 16 字）'
+        }
+      },
+      required: ['account', 'newName'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'delete_account',
+    description: '刪除一個自訂帳戶、錢包或悠遊卡（預設的現金與銀行不可刪除，且至少需保留一張卡片／自訂帳戶）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        account: {
+          type: 'string',
+          description: '要刪除的帳戶名稱或 ID'
+        }
+      },
+      required: ['account'],
+      additionalProperties: false
+    }
   }
 ];
 
@@ -415,6 +468,113 @@ async function handleToolCall(docId, name, args = {}) {
         text: args.locked
           ? '🔒 已將帳本設為「防誤觸鎖定」狀態，新增與刪除已凍結。'
           : '🔓 已解除帳本「防誤觸鎖定」狀態，現在可以新增或刪除紀錄。'
+      }]
+    };
+  }
+
+  if (name === 'add_account') {
+    if (ledger.isLocked) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態。你可以先呼叫 set_lock(locked: false) 解鎖後再新增帳戶。' }]
+      };
+    }
+    const accName = String(args.name || '').trim().slice(0, 16);
+    if (!accName) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '請提供有效的帳戶／錢包／悠遊卡名稱。' }]
+      };
+    }
+    const initBal = Math.round(Number(args.initialBalance) || 0);
+    const newId = `CARD_${Date.now()}`;
+    ledger.easyCards.push({ id: newId, name: accName });
+
+    if (initBal !== 0) {
+      ledger.transactions.unshift({
+        id: `tx_${Date.now()}_init`,
+        type: initBal > 0 ? 'income' : 'expense',
+        account: newId,
+        amount: Math.abs(initBal),
+        note: '卡片初始餘額設定',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    await saveLedger(docId, ledger);
+    return {
+      content: [{
+        type: 'text',
+        text: `✅ 已新增帳戶「${accName}」（ID: ${newId}）${initBal !== 0 ? `，初始餘額：${formatNTD(initBal)}` : ''}。`
+      }]
+    };
+  }
+
+  if (name === 'rename_account') {
+    if (ledger.isLocked) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態。你可以先呼叫 set_lock(locked: false) 解鎖後再修改帳戶名稱。' }]
+      };
+    }
+    const acc = findAccount(ledger, args.account);
+    const newName = String(args.newName || '').trim().slice(0, 16);
+    if (!acc || !newName) {
+      const accounts = getAllAccounts(ledger).map((a) => a.name).join('、');
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `找不到該帳戶或新名稱為空。\n目前可用帳戶：${accounts}` }]
+      };
+    }
+    const oldName = acc.name;
+    if (acc.id === 'CASH' || acc.id === 'BANK') {
+      ledger.accountNames[acc.id] = newName;
+    } else {
+      const target = ledger.easyCards.find((c) => c.id === acc.id);
+      if (target) target.name = newName;
+    }
+    await saveLedger(docId, ledger);
+    return {
+      content: [{
+        type: 'text',
+        text: `✏️ 已將帳戶「${oldName}」更名為「${newName}」（ID: ${acc.id}）。`
+      }]
+    };
+  }
+
+  if (name === 'delete_account') {
+    if (ledger.isLocked) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '目前帳本處於「防誤觸鎖定」狀態。你可以先呼叫 set_lock(locked: false) 解鎖後再刪除帳戶。' }]
+      };
+    }
+    const acc = findAccount(ledger, args.account);
+    if (!acc) {
+      const accounts = getAllAccounts(ledger).map((a) => a.name).join('、');
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `找不到該帳戶。\n目前可用帳戶：${accounts}` }]
+      };
+    }
+    if (acc.id === 'CASH' || acc.id === 'BANK') {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `預設帳戶「${acc.name}」無法刪除，但可以用 rename_account 重新命名。` }]
+      };
+    }
+    if (ledger.easyCards.length <= 1) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: '至少需保留一張悠遊卡／自訂帳戶，無法刪除最後一張。' }]
+      };
+    }
+    ledger.easyCards = ledger.easyCards.filter((c) => c.id !== acc.id);
+    await saveLedger(docId, ledger);
+    return {
+      content: [{
+        type: 'text',
+        text: `🗑️ 已刪除帳戶「${acc.name}」（ID: ${acc.id}）。`
       }]
     };
   }
