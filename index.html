@@ -97,9 +97,9 @@
       <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-1.5 h-5 rounded-sm bg-white shrink-0"></span>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">個人新台幣帳本</h1>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">新台幣帳本</h1>
           <span id="sync-status" class="px-2 py-0.5 rounded-full bg-[#0D0D0D] border border-[#262626] text-[10px] font-medium text-[#8E8E93] whitespace-nowrap shrink-0">
-            連線中...
+            連線中
           </span>
         </div>
 
@@ -110,14 +110,14 @@
             type="button"
             class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#0D0D0D] border-[#262626] text-[#8E8E93] hover:text-white"
           >
-            鎖定：關閉
+            鎖定
           </button>
 
           <!-- 重置按鈕（鎖定時禁用） -->
           <button
             id="btn-reset"
             type="button"
-            class="px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-[#F87171] hover:border-[#F87171]/50 transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+            class="px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-[#C97A7A] hover:border-[#C97A7A]/50 transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
           >
             重置
           </button>
@@ -144,14 +144,14 @@
           type="button"
           class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#141414] border border-dashed border-[#404040] text-xs font-medium text-[#D4D4D8] hover:border-white hover:text-white transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
         >
-          + 新增悠遊卡
+          + 新增
         </button>
         <button
           id="btn-manage-cards"
           type="button"
           class="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#0D0D0D] border border-[#262626] text-xs font-medium text-[#8E8E93] hover:text-white transition-colors whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
         >
-          管理帳戶
+          管理
         </button>
       </div>
 
@@ -161,12 +161,12 @@
         <button
           id="btn-edit-balance"
           type="button"
-          title="點擊調整目前帳戶實際餘額"
+          title="調整餘額"
           class="sm:col-span-4 bg-[#0D0D0D] border border-[#262626] hover:border-[#404040] rounded-xl px-3 py-2 flex flex-row sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-2 sm:gap-0 text-left transition-colors disabled:pointer-events-none"
         >
           <div class="flex items-center sm:justify-between gap-1.5 sm:w-full min-w-0">
-            <span id="balance-label" class="text-xs sm:text-[11px] font-medium text-[#8E8E93] truncate">總資產淨額</span>
-            <span id="balance-edit-hint" class="text-[10px] text-[#52525B] shrink-0">全部加總</span>
+            <span id="balance-label" class="text-xs sm:text-[11px] font-medium text-[#8E8E93] truncate">總資產</span>
+            <span id="balance-edit-hint" class="text-[10px] text-[#52525B] shrink-0">總計</span>
           </div>
           <div id="display-balance" class="text-lg sm:text-2xl font-bold tracking-tight text-white tabular-nums sm:mt-0.5 shrink-0 sm:w-full sm:truncate">
             NT$ 0
@@ -176,15 +176,15 @@
         <!-- 本月收入 / 本月支出 / 本月結餘 -->
         <div class="sm:col-span-8 bg-[#0D0D0D] border border-[#262626] rounded-xl px-3 sm:px-4 py-2 grid grid-cols-3 divide-x divide-[#262626]">
           <div class="pr-2 sm:pr-3 flex flex-col justify-center min-w-0">
-            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月收入</span>
-            <span id="month-income" class="text-xs sm:text-base font-semibold text-[#34D399] tabular-nums mt-0.5 truncate">NT$ 0</span>
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">收入</span>
+            <span id="month-income" class="text-xs sm:text-base font-semibold text-[#6FA88C] tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
           <div class="px-2 sm:px-3 flex flex-col justify-center min-w-0">
-            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月支出</span>
-            <span id="month-expense" class="text-xs sm:text-base font-semibold text-[#F87171] tabular-nums mt-0.5 truncate">NT$ 0</span>
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">支出</span>
+            <span id="month-expense" class="text-xs sm:text-base font-semibold text-[#C97A7A] tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
           <div class="pl-2 sm:pl-3 flex flex-col justify-center min-w-0">
-            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">本月結餘</span>
+            <span class="text-[10px] sm:text-[11px] text-[#8E8E93] whitespace-nowrap">結餘</span>
             <span id="month-net" class="text-xs sm:text-base font-semibold text-white tabular-nums mt-0.5 truncate">NT$ 0</span>
           </div>
         </div>
@@ -194,15 +194,15 @@
   </header>
 
   <!-- 鎖定狀態橫幅提示 -->
-  <div id="lock-banner" class="hidden shrink-0 bg-[#141414] border-b border-amber-500/40 px-3 py-1.5 text-center">
-    <span class="text-[11px] font-medium text-amber-300 tracking-wide">
-      防誤觸鎖定模式已開啟 — 所有新增、刪除與卡片修改均已凍結，點擊右上角「已鎖定」即可解除
+  <div id="lock-banner" class="hidden shrink-0 bg-[#141414] border-b border-[#3A3428] px-3 py-1 text-center">
+    <span class="text-[11px] font-medium text-[#B8A57D] tracking-wide">
+      已鎖定
     </span>
   </div>
 
   <!-- 輕量系統通知列 -->
   <div id="toast-bar" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-[#141414] border border-[#404040] text-white text-xs font-medium px-4 py-2 rounded-full shadow-2xl whitespace-nowrap">
-    <span id="toast-text">已儲存紀錄</span>
+    <span id="toast-text">已儲存</span>
   </div>
 
   <!-- 主工作區：手機為雙頁籤切換，iPad/桌面（md 以上）為左右雙欄並排 -->
@@ -214,14 +214,14 @@
         <!-- 標題連動目標帳戶 + 支出/收入切換 -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">記一筆</h2>
+            <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">記帳</h2>
             <span id="target-account-badge" class="px-2 py-0.5 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] truncate">
-              入帳至：現金（預設）
+              現金
             </span>
           </div>
 
           <div class="grid grid-cols-2 bg-[#141414] border border-[#262626] rounded-xl p-0.5 w-32 shrink-0">
-            <button type="button" id="type-expense" class="py-1 rounded-lg text-xs font-semibold bg-[#F87171]/20 text-[#F87171] border border-[#F87171]/40 transition-all">
+            <button type="button" id="type-expense" class="py-1 rounded-lg text-xs font-semibold bg-[#C97A7A]/20 text-[#C97A7A] border border-[#C97A7A]/40 transition-all">
               支出
             </button>
             <button type="button" id="type-income" class="py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all">
@@ -233,13 +233,13 @@
         <!-- 金額輸入與快捷加法 -->
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between gap-1">
-            <label for="input-amount" class="text-[11px] font-medium text-[#8E8E93] whitespace-nowrap">金額 (NTD)</label>
+            <label for="input-amount" class="text-[11px] font-medium text-[#8E8E93] whitespace-nowrap">金額</label>
             <div class="flex items-center gap-1 flex-wrap justify-end">
               <button type="button" data-add="50" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+50</button>
               <button type="button" data-add="100" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+100</button>
               <button type="button" data-add="500" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+500</button>
               <button type="button" data-add="1000" class="lockable-control quick-amt px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] hover:text-white hover:border-[#404040] tabular-nums disabled:opacity-35 disabled:pointer-events-none">+1000</button>
-              <button type="button" id="btn-clear-amt" class="lockable-control px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] hover:text-[#F87171] disabled:opacity-35 disabled:pointer-events-none">清除</button>
+              <button type="button" id="btn-clear-amt" class="lockable-control px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] hover:text-[#C97A7A] disabled:opacity-35 disabled:pointer-events-none">清除</button>
             </div>
           </div>
           <div class="relative flex items-center">
@@ -258,12 +258,12 @@
 
         <!-- 選填備註輸入 -->
         <div class="flex flex-col gap-1.5">
-          <label for="input-note" class="text-[11px] font-medium text-[#8E8E93]">備註（選填）</label>
+          <label for="input-note" class="text-[11px] font-medium text-[#8E8E93]">備註</label>
           <input
             id="input-note"
             type="text"
             maxlength="36"
-            placeholder="例如：午餐、搭捷運、悠遊卡加值"
+            placeholder="備註..."
             class="lockable-control w-full bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white placeholder-[#52525B] outline-none transition-colors disabled:opacity-40"
           />
         </div>
@@ -276,7 +276,7 @@
           type="button"
           class="lockable-control w-full py-3 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition-all whitespace-nowrap disabled:bg-[#18181B] disabled:text-[#71717A] disabled:border disabled:border-[#262626] disabled:opacity-100 disabled:pointer-events-none"
         >
-          新增紀錄
+          儲存
         </button>
       </div>
     </section>
@@ -286,14 +286,14 @@
       <!-- 明細標題與搜尋列 -->
       <div class="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-[#262626]">
         <div class="flex items-center gap-2 min-w-0">
-          <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">收支明細</h2>
-          <span id="tx-count-badge" class="px-2 py-0.5 rounded-full bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] tabular-nums whitespace-nowrap">0 筆</span>
+          <h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">明細</h2>
+          <span id="tx-count-badge" class="px-2 py-0.5 rounded-full bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#8E8E93] tabular-nums whitespace-nowrap">0</span>
         </div>
 
         <input
           id="filter-search"
           type="text"
-          placeholder="搜尋備註或帳戶..."
+          placeholder="搜尋..."
           class="w-36 sm:w-48 bg-[#141414] border border-[#262626] focus:border-white rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-[#52525B] outline-none"
         />
       </div>
@@ -424,7 +424,7 @@
         />
       </div>
 
-      <p id="login-error" class="hidden text-xs text-[#F87171] text-center"></p>
+      <p id="login-error" class="hidden text-xs text-[#C97A7A] text-center"></p>
 
       <button
         id="btn-login-submit"
@@ -509,7 +509,7 @@
       if (!el) return;
       el.textContent = label;
       if (status === 'synced') {
-        el.className = 'px-2 py-0.5 rounded-full bg-[#34D399]/10 border border-[#34D399]/30 text-[10px] font-medium text-[#34D399] whitespace-nowrap';
+        el.className = 'px-2 py-0.5 rounded-full bg-[#6FA88C]/10 border border-[#6FA88C]/30 text-[10px] font-medium text-[#6FA88C] whitespace-nowrap';
       } else if (status === 'syncing') {
         el.className = 'px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-medium text-amber-300 whitespace-nowrap';
       } else {
@@ -700,23 +700,23 @@
       const balHint = document.getElementById('balance-edit-hint');
 
       if (state.isLocked) {
-        lockBtn.textContent = '已鎖定（點擊解鎖）';
-        lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-bold tracking-wide transition-all whitespace-nowrap bg-amber-500/20 border-amber-400 text-amber-300';
+        lockBtn.textContent = '已鎖定';
+        lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#242018] border-[#6E6044] text-[#B8A57D]';
         lockBanner.classList.remove('hidden');
         btnReset.disabled = true;
         btnAddCard.disabled = true;
         btnManageCards.disabled = true;
         btnEditBal.disabled = true;
-        balHint.textContent = '已鎖定';
+        balHint.textContent = '鎖定';
       } else {
-        lockBtn.textContent = '鎖定：關閉';
+        lockBtn.textContent = '鎖定';
         lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#0D0D0D] border-[#262626] text-[#8E8E93] hover:text-white';
         lockBanner.classList.add('hidden');
         btnReset.disabled = false;
         btnAddCard.disabled = false;
         btnManageCards.disabled = false;
         btnEditBal.disabled = ui.selectedAccount === 'ALL';
-        balHint.textContent = ui.selectedAccount === 'ALL' ? '全部加總' : '點擊調整';
+        balHint.textContent = ui.selectedAccount === 'ALL' ? '總計' : '調整';
       }
 
       document.querySelectorAll('.lockable-control').forEach((el) => {
@@ -766,9 +766,7 @@
     function updateEntryTargetBadge() {
       const badge = document.getElementById('target-account-badge');
       const target = getEffectiveEntryAccount();
-      badge.textContent = target.isDefaultFallback
-        ? `入帳至：${target.name}（預設）`
-        : `入帳至：${target.name}`;
+      badge.textContent = target.name;
     }
 
     // 計算各帳戶餘額與本月收支指標
@@ -850,7 +848,7 @@
       const netEl = document.getElementById('month-net');
       netEl.textContent = (metrics.monthNet > 0 ? '+' : '') + formatNTD(metrics.monthNet);
       netEl.className = 'text-xs sm:text-base font-semibold tabular-nums mt-0.5 truncate ' +
-        (metrics.monthNet > 0 ? 'text-[#34D399]' : metrics.monthNet < 0 ? 'text-[#F87171]' : 'text-white');
+        (metrics.monthNet > 0 ? 'text-[#6FA88C]' : metrics.monthNet < 0 ? 'text-[#C97A7A]' : 'text-white');
     }
 
     // 格式化短日期時間
@@ -900,7 +898,7 @@
         row.className = 'py-2.5 px-2 flex items-center justify-between gap-2.5 hover:bg-[#141414]/60 rounded-xl transition-colors';
 
         const isIncome = tx.type === 'income';
-        const amountColor = isIncome ? 'text-[#34D399]' : 'text-[#F87171]';
+        const amountColor = isIncome ? 'text-[#6FA88C]' : 'text-[#C97A7A]';
         const sign = isIncome ? '+' : '-';
         const accName = getAccountName(tx.account);
         const displayTitle = tx.note && tx.note.trim() ? tx.note.trim() : (isIncome ? '收入紀錄' : '支出紀錄');
@@ -927,8 +925,8 @@
               ${state.isLocked ? 'disabled' : ''}
               class="del-tx-btn px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors disabled:opacity-30 disabled:pointer-events-none ${
                 isPendingDel
-                  ? 'bg-[#F87171]/20 border-[#F87171] text-[#F87171]'
-                  : 'bg-[#141414] border-[#262626] text-[#8E8E93] hover:text-[#F87171]'
+                  ? 'bg-[#C97A7A]/20 border-[#C97A7A] text-[#C97A7A]'
+                  : 'bg-[#141414] border-[#262626] text-[#8E8E93] hover:text-[#C97A7A]'
               }"
             >
               ${isPendingDel ? '確認' : '刪除'}
@@ -1043,7 +1041,7 @@
               ${canDelete ? '' : 'disabled'}
               class="card-remove-btn shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
                 canDelete
-                  ? 'bg-[#0D0D0D] border-[#262626] text-[#F87171] hover:border-[#F87171]'
+                  ? 'bg-[#0D0D0D] border-[#262626] text-[#C97A7A] hover:border-[#C97A7A]'
                   : 'bg-[#0D0D0D] border-[#262626] text-[#52525B] opacity-40 pointer-events-none'
               }"
             >
@@ -1143,13 +1141,13 @@
 
       btnExpense.addEventListener('click', () => {
         ui.entryType = 'expense';
-        btnExpense.className = 'py-1 rounded-lg text-xs font-semibold bg-[#F87171]/20 text-[#F87171] border border-[#F87171]/40 transition-all';
+        btnExpense.className = 'py-1 rounded-lg text-xs font-semibold bg-[#C97A7A]/20 text-[#C97A7A] border border-[#C97A7A]/40 transition-all';
         btnIncome.className = 'py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all';
       });
 
       btnIncome.addEventListener('click', () => {
         ui.entryType = 'income';
-        btnIncome.className = 'py-1 rounded-lg text-xs font-semibold bg-[#34D399]/20 text-[#34D399] border border-[#34D399]/40 transition-all';
+        btnIncome.className = 'py-1 rounded-lg text-xs font-semibold bg-[#6FA88C]/20 text-[#6FA88C] border border-[#6FA88C]/40 transition-all';
         btnExpense.className = 'py-1 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-white transition-all';
       });
 
@@ -1315,18 +1313,18 @@
         if (!ui.resetConfirmPending) {
           ui.resetConfirmPending = true;
           btnReset.textContent = '確認清除?';
-          btnReset.classList.add('text-[#F87171]', 'border-[#F87171]');
+          btnReset.classList.add('text-[#C97A7A]', 'border-[#C97A7A]');
           clearTimeout(ui.resetTimer);
           ui.resetTimer = setTimeout(() => {
             ui.resetConfirmPending = false;
             btnReset.textContent = '重置';
-            btnReset.classList.remove('text-[#F87171]', 'border-[#F87171]');
+            btnReset.classList.remove('text-[#C97A7A]', 'border-[#C97A7A]');
           }, 3000);
         } else {
           clearTimeout(ui.resetTimer);
           ui.resetConfirmPending = false;
           btnReset.textContent = '重置';
-          btnReset.classList.remove('text-[#F87171]', 'border-[#F87171]');
+          btnReset.classList.remove('text-[#C97A7A]', 'border-[#C97A7A]');
           state = {
             isLocked: false,
             accountNames: { CASH: '現金', BANK: '銀行' },
