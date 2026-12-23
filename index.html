@@ -274,7 +274,7 @@
         <button
           id="btn-submit-tx"
           type="button"
-          class="lockable-control w-full py-3 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition-all whitespace-nowrap disabled:opacity-35 disabled:pointer-events-none"
+          class="lockable-control w-full py-3 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition-all whitespace-nowrap disabled:bg-[#18181B] disabled:text-[#71717A] disabled:border disabled:border-[#262626] disabled:opacity-100 disabled:pointer-events-none"
         >
           新增紀錄
         </button>
@@ -299,7 +299,7 @@
       </div>
 
       <!-- 可捲動交易清單容器 -->
-      <div id="tx-list-container" class="flex-1 min-h-0 overflow-y-auto custom-scroll divide-y divide-[#262626]/70 pr-0.5">
+      <div id="tx-list-container" class="flex-1 min-h-0 overflow-y-auto custom-scroll divide-y divide-[#262626]/60 pr-1 pb-2">
         <!-- 由 JS 渲染明細列 -->
       </div>
     </section>
@@ -897,7 +897,7 @@
       container.innerHTML = '';
       filtered.forEach((tx) => {
         const row = document.createElement('div');
-        row.className = 'py-2.5 px-1.5 flex items-center justify-between gap-2 hover:bg-[#141414]/60 rounded-xl transition-colors';
+        row.className = 'py-2.5 px-2 flex items-center justify-between gap-2.5 hover:bg-[#141414]/60 rounded-xl transition-colors';
 
         const isIncome = tx.type === 'income';
         const amountColor = isIncome ? 'text-[#34D399]' : 'text-[#F87171]';
@@ -907,8 +907,8 @@
         const isPendingDel = ui.pendingDeleteId === tx.id;
 
         row.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="shrink-0 px-2 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] whitespace-nowrap">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <span class="shrink-0 w-16 sm:w-20 text-center px-1.5 py-1 rounded-lg bg-[#141414] border border-[#262626] text-[11px] font-medium text-[#D4D4D8] truncate" title="${escapeHTML(accName)}">
               ${escapeHTML(accName)}
             </span>
             <div class="min-w-0 flex-1">
