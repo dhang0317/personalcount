@@ -76,11 +76,11 @@
     .mobile-nav-safe {
       padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 12px);
     }
-    /* 手機頂部狀態列預留安全區距離（相容 Android 15+ edge-to-edge / PWA） */
+    /* 手機頂部狀態列預留安全區距離（PWA standalone 模式防重疊） */
     .header-safe-top {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
     }
-    @media (max-width: 767px) {
+    @media (display-mode: standalone) {
       .header-safe-top {
         padding-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 44px);
       }
@@ -621,7 +621,7 @@
         transactions: state.transactions,
         updatedAt: Date.now()
       }).then(() => {
-        setSyncStatus('synced', '雲端已同步');
+        setSyncStatus('synced', '已同步');
       }).catch((err) => {
         console.error('同步至 Firebase 失敗:', err);
         setSyncStatus('offline', '離線模式');
@@ -662,7 +662,7 @@
             if (changed) {
               renderAll();
             }
-            setSyncStatus('synced', '雲端已同步');
+            setSyncStatus('synced', '已同步');
           } else {
             // 雲端尚無資料，將目前本機狀態初始化上傳
             saveState();
@@ -702,12 +702,12 @@
       if (state.isLocked) {
         lockBtn.textContent = '已鎖定';
         lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#EAB308]/15 border-[#EAB308]/50 text-[#EAB308]';
-        lockBanner.classList.remove('hidden');
+        lockBanner.classList.add('hidden');
         btnReset.disabled = true;
         btnAddCard.disabled = true;
         btnManageCards.disabled = true;
         btnEditBal.disabled = true;
-        balHint.textContent = '鎖定';
+        balHint.textContent = '';
       } else {
         lockBtn.textContent = '鎖定';
         lockBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold tracking-wide transition-all whitespace-nowrap bg-[#0D0D0D] border-[#262626] text-[#8E8E93] hover:text-white';
@@ -830,14 +830,14 @@
       const btnEditBal = document.getElementById('btn-edit-balance');
 
       if (ui.selectedAccount === 'ALL') {
-        labelEl.textContent = '總資產淨額';
-        hintEl.textContent = state.isLocked ? '已鎖定' : '全部加總';
+        labelEl.textContent = '總資產';
+        hintEl.textContent = state.isLocked ? '' : '總計';
         valEl.textContent = formatNTD(metrics.totalBalance);
         btnEditBal.disabled = true;
       } else {
         const accName = getAccountName(ui.selectedAccount);
-        labelEl.textContent = `${accName} 餘額`;
-        hintEl.textContent = state.isLocked ? '已鎖定' : '點擊調整';
+        labelEl.textContent = `${accName}`;
+        hintEl.textContent = state.isLocked ? '' : '調整';
         valEl.textContent = formatNTD(metrics.balances[ui.selectedAccount] || 0);
         btnEditBal.disabled = state.isLocked;
       }
@@ -1391,7 +1391,8 @@
 
       const logoutBtn = document.getElementById('btn-logout');
       if (logoutBtn) {
-        logoutBtn.textContent = `${session.username} · 登出`;
+        logoutBtn.textContent = '登出';
+        logoutBtn.title = `目前帳號：${session.username}（點擊登出）`;
       }
 
       document.getElementById('login-overlay').classList.add('hidden');
