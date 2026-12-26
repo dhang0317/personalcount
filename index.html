@@ -675,19 +675,8 @@
       );
     }
 
-    // 顯示輕量提示列
-    let toastTimeout = null;
-    function showToast(msg) {
-      const bar = document.getElementById('toast-bar');
-      const text = document.getElementById('toast-text');
-      if (!bar || !text) return;
-      text.textContent = msg;
-      bar.classList.remove('hidden');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        bar.classList.add('hidden');
-      }, 2200);
-    }
+    // 已停用頂部浮動通知列
+    function showToast() {}
 
     // 套用鎖定狀態至所有控制項
     function applyLockState() {
